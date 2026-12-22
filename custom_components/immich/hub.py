@@ -217,17 +217,34 @@ class ImmichHub:
                         _LOGGER.error("Error from API: body=%s", raw_result)
                         raise ApiError()
 
-                    memories: list[dict] = await response.json()
-                    assets = []
+                    memories = await response.json()
+                    if not isinstance(memories, list):
+                        _LOGGER.error("Unexpected response format: %s", type(memories).__name__)
+                        raise ApiError()
+
+                    assets = list[dict] = []
+                    total_assets = 0
 
                     # Extract image assets from all memories
                     for memory in memories:
-                        if "assets" in memory:
-                            for asset in memory["assets"]:
-                                # Filter to only include images and allowed mime types
-                                if asset.get("type") == "IMAGE" and asset.get(
-                                        "originalMimeType") in _ALLOWED_MIME_TYPES:
-                                    assets.append(asset)
+                        if not isinstance(memory, dict):
+                            _LOGGER.debug("Skipping memory item due to unexpected type: %s", type(memory).__name__)
+                            continue
+                        for asset in memory.get("assets") or []:
+                            total_assets += 1
+                            if asset.get("type") != "IMAGE":
+                                _LOGGER.debug("Skipping non-image asset with ID: %s", asset.get("id"))
+                                continue
+                            # Filter to only include images and allowed mime types
+                            mime_type = asset.get("originalMimeType")
+                            if mime_type and mime_type not in _ALLOWED_MIME_TYPES:
+                                _LOGGER.debug("Skipping asset with unsupported MIME type: %s", mime_type)
+                                continue
+                            assets.append(asset)
+                    if not memories:
+                        _LOGGER.debug("No memories found for date: %s", date_str)
+                    if not assets:
+                        _LOGGER.debug("No valid image assets found in memories for date: %s", date_str)
 
                     return assets
         except aiohttp.ClientError as exception:

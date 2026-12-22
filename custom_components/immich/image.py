@@ -123,8 +123,14 @@ class BaseImmichImage(ImageEntity):
         if need_refresh:
             _LOGGER.debug("Refreshing available asset IDs")
             try:
-                self._cached_available_asset_ids = await self._refresh_available_asset_ids()
-                self._available_asset_ids_last_updated = now
+                asset_ids = await self._refresh_available_asset_ids()
+                self._cached_available_asset_ids = asset_ids
+                if asset_ids:
+                    self._available_asset_ids_last_updated = now
+                    _LOGGER.debug("Refreshed available asset IDs: %s", asset_ids)
+                else:
+                    self._available_asset_ids_last_updated = None
+                    _LOGGER.debug("No available asset IDs found during refresh")
             except Exception as err:
                 _LOGGER.error("Failed to refresh asset IDs: %s", err)
                 if not self._cached_available_asset_ids:

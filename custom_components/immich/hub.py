@@ -222,7 +222,7 @@ class ImmichHub:
                         _LOGGER.error("Unexpected response format: %s", type(memories).__name__)
                         raise ApiError()
 
-                    assets = list[dict] = []
+                    assets: list[dict] = []
                     total_assets = 0
 
                     # Extract image assets from all memories

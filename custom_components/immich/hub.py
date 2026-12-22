@@ -5,7 +5,6 @@ import logging
 from urllib.parse import urljoin
 
 import aiohttp
-
 from homeassistant.exceptions import HomeAssistantError
 
 _HEADER_API_KEY = "x-api-key"
@@ -223,7 +222,6 @@ class ImmichHub:
                         raise ApiError()
 
                     assets: list[dict] = []
-                    total_assets = 0
 
                     # Extract image assets from all memories
                     for memory in memories:
@@ -231,14 +229,9 @@ class ImmichHub:
                             _LOGGER.debug("Skipping memory item due to unexpected type: %s", type(memory).__name__)
                             continue
                         for asset in memory.get("assets") or []:
-                            total_assets += 1
-                            if asset.get("type") != "IMAGE":
-                                _LOGGER.debug("Skipping non-image asset with ID: %s", asset.get("id"))
-                                continue
-                            # Filter to only include images and allowed mime types
-                            mime_type = asset.get("originalMimeType")
-                            if mime_type and mime_type not in _ALLOWED_MIME_TYPES:
-                                _LOGGER.debug("Skipping asset with unsupported MIME type: %s", mime_type)
+                            asset_type = asset.get("type")
+                            if asset_type not in ("IMAGE", "VIDEO"):
+                                _LOGGER.debug("Skipping %s asset with ID: %s", asset_type, asset.get("id"))
                                 continue
                             assets.append(asset)
                     if not memories:
